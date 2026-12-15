@@ -1,0 +1,21 @@
+# Virtual environments
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Secrets and local config
+.env
+config.local.json
+
+# Editor and OS files
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Output and data
+*.log
+output/
+data/results/

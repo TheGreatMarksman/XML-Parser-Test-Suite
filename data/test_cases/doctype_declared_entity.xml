@@ -1,0 +1,5 @@
+<!DOCTYPE doc [
+ <!ENTITY name "Bob">
+]>
+<doc>&name;</doc>
+

@@ -1,0 +1,46 @@
+# do docker compose up --build to run and build
+# docker compose up to just run the services (no build)
+services:
+  # --- Step 1: parsing (these run at the same time) ---
+  parse_python:
+    image: python:3.12-slim
+    working_dir: /work
+    volumes: [".:/work"]
+    command: python testing/run_tests.py
+
+  parse_c:
+    build:
+      context: .
+      dockerfile: testing/c.Dockerfile
+    working_dir: /work
+    volumes: [".:/work"]
+    command: >
+      sh -c "pwd && ls &&
+      mkdir -p data/results &&
+      rm -f data/results/libxml_dump.txt &&
+      gcc testing/run_tests.c -o /tmp/libxml_parse $$(xml2-config --cflags --libs) &&
+      find data/test_cases -maxdepth 1 -name '*.xml' -print0 | sort -z | xargs -0 /tmp/libxml_parse > data/results/libxml_table.tsv"
+
+  parse_js:
+    image: node:22-slim
+    working_dir: /work
+    volumes: [".:/work"]
+    command: >
+      sh -c "cd /tmp &&
+      npm install @xmldom/xmldom@0.8.10 &&
+      cd /work &&
+      NODE_PATH=/tmp/node_modules node testing/run_tests.js"
+
+  # --- Step 2: comparing (waits for ALL parsing services) ---
+  compare:
+    image: python:3.12-slim
+    working_dir: /work
+    volumes: [".:/work"]
+    command: python testing/make_result_table.py
+    depends_on:
+      parse_python:
+        condition: service_completed_successfully
+      parse_c:
+        condition: service_completed_successfully
+      parse_js:
+        condition: service_completed_successfully
